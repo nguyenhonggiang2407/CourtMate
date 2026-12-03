@@ -1,0 +1,24 @@
+{
+  "sourceCommit": "bd2cb27ec132fdc88eb16e1e284c69964cb71cd4",
+  "tag": "android-demo-2.2.0-20261203",
+  "runId": 47062777454,
+  "url": "https://github.com/nguyenhonggiang2407/CourtMate/actions/runs/47062777454",
+  "firstAttempt": {
+    "androidJob": 144102118298,
+    "failure": "Foojay resolver plugin 1.0.0 could not be resolved before tests; SDK setup succeeded"
+  },
+  "retry": {
+    "androidJob": 144105208709,
+    "backendJob": 144105210926,
+    "conclusion": "success",
+    "sourceAndBuildCommandsUnchanged": true,
+    "androidExcerpts": [
+      "2026-12-03T08:08:51.2064874Z > Task :app:testDebugUnitTest",
+      "2026-12-03T08:09:00.7056904Z > Task :app:assembleDebug",
+      "2026-12-03T08:09:00.7057798Z BUILD SUCCESSFUL in 1m 24s",
+      "2026-12-03T08:09:01.3990232Z Verified using v2 scheme (APK Signature Scheme v2): true"
+    ]
+  },
+  "releaseAPKSourceRun": 47061285822,
+  "releaseAssetNotReplaced": true
+}

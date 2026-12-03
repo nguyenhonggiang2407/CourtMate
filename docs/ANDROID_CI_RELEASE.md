@@ -53,6 +53,13 @@ gồm APK, INSTALL.md, SHA256SUMS.txt và verification.json. Tag giữ đúng so
 `bd2cb27`; cả bốn tệp đã tải lại công khai và khớp checksum.
 [Public download proof](evidence/apk-release-public-20261203.json).
 
+Tag push kích hoạt thêm [run 47062777454](https://github.com/nguyenhonggiang2407/CourtMate/actions/runs/47062777454).
+Lần đầu dừng trước test vì không resolve được plugin Foojay 1.0.0; lần chạy lại
+cùng source/lệnh build đã đạt cả Android và FastAPI.
+[Lịch sử lần thử và kết quả retry](evidence/tag-ci-followup-20261203.json).
+APK Release lấy từ run main 47061285822 đã thử trên emulator; không thay asset
+hoặc di chuyển tag sau retry.
+
 APK debug khai báo minSdk 24/Android 7.0, chỉ runtime API 35 đã được thử; chưa phát hành
 Google Play. Tải APK và checksum từ GitHub Release, mở trên thiết bị thử để cài;
 Android có thể yêu cầu người dùng cho phép nguồn cài đó. Không tắt bảo vệ toàn hệ thống.
