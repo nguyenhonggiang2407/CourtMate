@@ -63,3 +63,50 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+
+  checkout-device:
+    name: Checkout tests on Android emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+      - name: Run checkout tests with isolated SQLite databases
+        shell: bash
+        run: |
+          sudo chown "$(id -u):$(id -g)" /dev/kvm
+          image='system-images;android-34;google_apis;x86_64'
+          sdkmanager --install 'platforms;android-37.0' 'build-tools;36.0.0' 'emulator' "$image"
+          printf 'no\n' | avdmanager create avd --force --name checkout-ci --package "$image"
+          "$ANDROID_SDK_ROOT/emulator/emulator" -avd checkout-ci -no-window -no-audio -no-boot-anim \
+            -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/checkout-emulator.log" 2>&1 &
+          emulator_pid=$!
+          trap 'adb emu kill >/dev/null 2>&1 || true; kill "$emulator_pid" 2>/dev/null || true' EXIT
+          export emulator_pid
+          timeout 300 bash -c '
+            until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do
+              kill -0 "$emulator_pid" 2>/dev/null || exit 1
+              sleep 2
+            done
+          ' || { cat "$RUNNER_TEMP/checkout-emulator.log"; exit 1; }
+          adb shell input keyevent 82
+          bash ./gradlew --no-daemon connectedDebugAndroidTest \
+            -Pandroid.testInstrumentationRunnerArguments.class=com.example.courtmatepickleballcourtmanager.data.CheckoutFlowTest
+      - name: Upload checkout test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: courtmate-checkout-test-results
+          path: |
+            app/build/outputs/androidTest-results/connected/
+            ${{ runner.temp }}/checkout-emulator.log
+          if-no-files-found: warn
