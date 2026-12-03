@@ -87,10 +87,17 @@ jobs:
           image='system-images;android-34;google_apis;x86_64'
           sdkmanager --install 'platforms;android-37.0' 'build-tools;36.0.0' 'emulator' "$image"
           printf 'no\n' | avdmanager create avd --force --name checkout-ci --package "$image"
-          emulator -avd checkout-ci -no-window -no-audio -no-boot-anim \
+          "$ANDROID_SDK_ROOT/emulator/emulator" -avd checkout-ci -no-window -no-audio -no-boot-anim \
             -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/checkout-emulator.log" 2>&1 &
-          trap 'adb emu kill || true' EXIT
-          timeout 300 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+          emulator_pid=$!
+          trap 'adb emu kill >/dev/null 2>&1 || true; kill "$emulator_pid" 2>/dev/null || true' EXIT
+          export emulator_pid
+          timeout 300 bash -c '
+            until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do
+              kill -0 "$emulator_pid" 2>/dev/null || exit 1
+              sleep 2
+            done
+          ' || { cat "$RUNNER_TEMP/checkout-emulator.log"; exit 1; }
           adb shell input keyevent 82
           bash ./gradlew --no-daemon connectedDebugAndroidTest \
             -Pandroid.testInstrumentationRunnerArguments.class=com.example.courtmatepickleballcourtmanager.data.CheckoutFlowTest
