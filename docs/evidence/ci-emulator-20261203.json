@@ -1,0 +1,41 @@
+{
+  "sourceCommit": "bd2cb27ec132fdc88eb16e1e284c69964cb71cd4",
+  "runId": 47061285822,
+  "runUrl": "https://github.com/nguyenhonggiang2407/CourtMate/actions/runs/47061285822",
+  "androidJob": 144097136118,
+  "backendJob": 144097135645,
+  "conclusion": "success",
+  "androidExcerpts": [
+    "2026-12-03T07:51:59.6581309Z > Task :app:testDebugUnitTest",
+    "2026-12-03T07:52:08.6586221Z > Task :app:assembleDebug",
+    "2026-12-03T07:52:08.6587933Z BUILD SUCCESSFUL in 1m 17s",
+    "2026-12-03T07:52:09.3288946Z Verified using v2 scheme (APK Signature Scheme v2): true"
+  ],
+  "backendExcerpts": [
+    "2026-12-03T07:50:52.4434682Z 16 passed, 1 warning in 1.03s"
+  ],
+  "originalFailure": [
+    "2026-11-17T10:02:13.9165620Z Warning: Failed to find package 'tools'"
+  ],
+  "reusedCorrection": "upgrade/v2.3 @ d035071035b769fb7d8a9049b35d3beaee97cc90",
+  "buildConfiguration": {
+    "java": "25",
+    "agp": "9.4.1",
+    "gradle": "9.6.0",
+    "sdk": "platforms;android-37.0",
+    "buildTools": "36.0.0"
+  },
+  "emulatorScope": {
+    "android": "15",
+    "api": 35,
+    "abi": "x86_64",
+    "isolatedAvd": true,
+    "apkInstalled": true,
+    "firstAdminSetupDisplayed": true,
+    "crashBufferHasAppFailure": false,
+    "accountCreated": false,
+    "physicalDeviceTested": false,
+    "bookingPaymentE2ETested": false,
+    "cloudConnectionTested": false
+  }
+}

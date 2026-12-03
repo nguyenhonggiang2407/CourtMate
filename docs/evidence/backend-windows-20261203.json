@@ -1,0 +1,69 @@
+{
+  "checkedAt": "2026-12-03T07:49:43.365928+00:00",
+  "repository": "nguyenhonggiang2407/CourtMate",
+  "backendCodeBaseline": "6d5150f95570693b439a77dcdc2f6e780c69793d",
+  "worktreeHeadAtVerification": "58b66e4f23899800d1a5d17883242f9511b2fc0b",
+  "platform": "Windows x64",
+  "python": "3.12.14",
+  "versions": {
+    "fastapi": "0.165.0",
+    "starlette": "1.10.0",
+    "uvicorn": "0.55.0",
+    "pydantic": "2.14.4",
+    "httpx": "0.29.0",
+    "pytest": "9.2.0",
+    "tzdata": "2026.6"
+  },
+  "commands": [
+    {
+      "command": "python -m pip install -r requirements-dev.txt",
+      "result": "pass; declared Windows tzdata marker satisfied"
+    },
+    {
+      "command": "python -m compileall -q app.py tests",
+      "result": "pass"
+    },
+    {
+      "command": "python -m pytest tests -q -p no:cacheprovider",
+      "result": "pass",
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "command": "python -m pip check",
+      "result": "No broken requirements found"
+    }
+  ],
+  "isolation": "Own virtual environment; each existing test uses pytest tmp_path SQLite and test-only environment fixtures. No public host or production database/credentials used.",
+  "initialWindowsFailure": {
+    "errors": 16,
+    "reason": "ZoneInfoNotFoundError for Asia/Ho_Chi_Minh because Windows requirements omitted tzdata",
+    "reproduced": true,
+    "resolvedByDeclaredDependency": "tzdata>=2025.1,<2027; sys_platform == \"win32\""
+  },
+  "warning": {
+    "count": 1,
+    "kind": "StarletteDeprecationWarning",
+    "scope": "TestClient httpx compatibility deprecation; non-failing and no runtime code migration performed"
+  },
+  "sourceSHA256LF": {
+    "backend/app.py": "0e0a907254d413bb2a048d45030636c2096c1590224e730ebea2fb7d1d25ab91",
+    "backend/tests/test_api.py": "fdd57b4f9548b9dccff28824464680663a76ee8072924ec114bfd2150a45982c",
+    "backend/requirements.txt": "1299407f5749d7917ea10800113e639f8c0b796a0681e7f1733b7ade01f608af",
+    "backend/requirements-dev.txt": "c23feb58b6f9cab899b3e457b6cad56158f5315b366cd0f7a210feef72af395b"
+  },
+  "scope": [
+    "16 existing FastAPI ASGI integration tests",
+    "SQLite transaction booking conflict including six concurrent reservation attempts",
+    "status/cancellation/privacy/HMAC payment adapter fixtures",
+    "syntax validation and package dependency compatibility"
+  ],
+  "limits": [
+    "No public deployment or real HTTP server smoke was performed in this support check",
+    "No production data, payment provider, banking or Android tests covered by this backend run",
+    "Linux CI verification is owned separately by root"
+  ],
+  "sourceEditsByAgent": false
+}

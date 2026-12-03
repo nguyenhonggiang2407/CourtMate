@@ -1,0 +1,47 @@
+{
+  "sourceCommit": "bd2cb27ec132fdc88eb16e1e284c69964cb71cd4",
+  "ciRun": 47061285822,
+  "totalTests": 39,
+  "suites": [
+    {
+      "name": "com.example.courtmatepickleballcourtmanager.PaymentAmountMathTest",
+      "tests": "4",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.example.courtmatepickleballcourtmanager.RentalCalculatorTest",
+      "tests": "9",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.example.courtmatepickleballcourtmanager.DateTimeUtilsTest",
+      "tests": "15",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.example.courtmatepickleballcourtmanager.PhoneUtilsTest",
+      "tests": "3",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.example.courtmatepickleballcourtmanager.RoleAccessPolicyTest",
+      "tests": "8",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    }
+  ],
+  "apk": {
+    "name": "CourtMate-2.2.0-demo-debug.apk",
+    "bytes": 7896864,
+    "sha256": "c106664dc2a3b87a1247e9516c3bcfbb2416aea36334b70028ee88f9a7ac6862"
+  }
+}

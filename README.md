@@ -6,6 +6,11 @@ CourtMate là dự án quản lý vận hành sân Pickleball. Ứng dụng Andr
 
 > **Dự án demo/portfolio, chưa sẵn sàng triển khai kinh doanh thực tế.** Lịch Android SQLite **không đồng bộ hai chiều** với lịch cloud. Chưa tích hợp ngân hàng thật; QR tại chỗ phải có nhân viên xác nhận. Dữ liệu demo không phải giao dịch thật.
 
+**Xác minh ngày 03/12/2026:** [CI main đã đạt](https://github.com/nguyenhonggiang2407/CourtMate/actions/runs/47061285822):
+**39 unit test Android + 16 test FastAPI**, build APK và chữ ký v2 thành công.
+Đã cài APK từ CI và mở màn thiết lập Admin trên emulator Android 15/API 35.
+[Ảnh thật, nguyên nhân lỗi và phạm vi đã thử](docs/ANDROID_CI_RELEASE.md).
+
 ## Chức năng nổi bật
 
 | Android (offline) | Cloud (online, thí điểm) |
@@ -56,7 +61,10 @@ bash ./gradlew testDebugUnitTest
 bash ./gradlew assembleDebug
 ```
 
-Các lệnh trên yêu cầu tải được plugin Gradle/Android SDK. Máy đóng gói bản 2.2 chỉ kiểm thử backend, **chưa xác nhận build APK Android**.
+Build dùng Java 25, AGP 9.4.1, Gradle 9.6.0, SDK package `platforms;android-37.0`
+và `build-tools;36.0.0`. Các lệnh cần internet khi tải plugin/SDK lần đầu.
+CI mới đã build APK và chạy unit test; [báo cáo](docs/ANDROID_CI_RELEASE.md) ghi
+rõ smoke emulator, chưa coi là kiểm thử toàn bộ nghiệp vụ hoặc thiết bị thật.
 
 ## 2. Chạy Cloud Booking trên máy cá nhân
 
@@ -104,7 +112,7 @@ Xem [changelog](CHANGELOG.md), [bản bàn giao 2.2](docs/RELEASE_V2_2_GITHUB.md
 - Không có chống spam đủ mạnh ở hạ tầng công khai; cần HTTPS reverse proxy, WAF/CAPTCHA, giám sát và database đa tiến trình.
 - Thanh toán ngân hàng chưa kết nối thực tế. Chưa có luồng refund và đối soát thực với PSP.
 - File backup SQLite Android vẫn có thể chứa thông tin nhạy cảm dưới dạng chưa mã hóa.
-- Chưa có Android instrumentation test trên thiết bị, chưa xác minh build Gradle trong bản đóng gói này.
+- Chưa có Android instrumentation/E2E trên thiết bị thật; bản APK đã build và thử mở màn thiết lập trên emulator API 35, xem phạm vi ở báo cáo mới.
 
 ## 5. Bảo mật khi đưa lên GitHub
 
