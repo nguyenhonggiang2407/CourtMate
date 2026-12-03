@@ -1,0 +1,37 @@
+{
+  "checkedAt": "2026-12-03T08:03:19.930690+00:00",
+  "release": "https://github.com/nguyenhonggiang2407/CourtMate/releases/tag/android-demo-2.2.0-20261203",
+  "sourceCommit": "bd2cb27ec132fdc88eb16e1e284c69964cb71cd4",
+  "tagMatches": true,
+  "allPublicAssetsHashMatch": true,
+  "assets": [
+    {
+      "name": "CourtMate-2.2.0-demo-debug.apk",
+      "status": 200,
+      "bytes": 7896864,
+      "sha256": "c106664dc2a3b87a1247e9516c3bcfbb2416aea36334b70028ee88f9a7ac6862",
+      "url": "https://github.com/nguyenhonggiang2407/CourtMate/releases/download/android-demo-2.2.0-20261203/CourtMate-2.2.0-demo-debug.apk"
+    },
+    {
+      "name": "INSTALL.md",
+      "status": 200,
+      "bytes": 2005,
+      "sha256": "94bc6c90df6fbf09edd845d64367709343511bb73f8a840e83d95973431288e0",
+      "url": "https://github.com/nguyenhonggiang2407/CourtMate/releases/download/android-demo-2.2.0-20261203/INSTALL.md"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "status": 200,
+      "bytes": 261,
+      "sha256": "592a3c99e61b2832dd31c26394e96c731519e3adc219d33da182426247fcce49",
+      "url": "https://github.com/nguyenhonggiang2407/CourtMate/releases/download/android-demo-2.2.0-20261203/SHA256SUMS.txt"
+    },
+    {
+      "name": "verification.json",
+      "status": 200,
+      "bytes": 2836,
+      "sha256": "84fcda96be5cfdcb4357bf79a61069ae1eb13868c17167567c0a64cf9dd807d7",
+      "url": "https://github.com/nguyenhonggiang2407/CourtMate/releases/download/android-demo-2.2.0-20261203/verification.json"
+    }
+  ]
+}

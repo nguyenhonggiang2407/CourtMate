@@ -48,7 +48,12 @@ thành nghiệp vụ. Phạm vi emulator là **cài đặt và mở màn thiết
 
 ## Cài bản tải thử
 
-APK debug dành cho emulator/thiết bị thử Android 7.0/API 24 trở lên, chưa phát hành
+[Release Android demo 2.2.0](https://github.com/nguyenhonggiang2407/CourtMate/releases/tag/android-demo-2.2.0-20261203)
+gồm APK, INSTALL.md, SHA256SUMS.txt và verification.json. Tag giữ đúng source
+`bd2cb27`; cả bốn tệp đã tải lại công khai và khớp checksum.
+[Public download proof](evidence/apk-release-public-20261203.json).
+
+APK debug khai báo minSdk 24/Android 7.0, chỉ runtime API 35 đã được thử; chưa phát hành
 Google Play. Tải APK và checksum từ GitHub Release, mở trên thiết bị thử để cài;
 Android có thể yêu cầu người dùng cho phép nguồn cài đó. Không tắt bảo vệ toàn hệ thống.
 Với emulator đã có Android SDK:

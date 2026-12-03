@@ -11,6 +11,12 @@ CourtMate là dự án quản lý vận hành sân Pickleball. Ứng dụng Andr
 Đã cài APK từ CI và mở màn thiết lập Admin trên emulator Android 15/API 35.
 [Ảnh thật, nguyên nhân lỗi và phạm vi đã thử](docs/ANDROID_CI_RELEASE.md).
 
+**[Tải APK demo 2.2.0](https://github.com/nguyenhonggiang2407/CourtMate/releases/download/android-demo-2.2.0-20261203/CourtMate-2.2.0-demo-debug.apk)** ·
+[Release, hướng dẫn cài và checksum](https://github.com/nguyenhonggiang2407/CourtMate/releases/tag/android-demo-2.2.0-20261203).
+Đây là APK debug từ main, chưa gồm các nhánh nâng cấp 2.3–2.5. Đã tải lại cả bốn
+tệp Release không đăng nhập, HTTP 200 và SHA-256 khớp
+([bằng chứng](docs/evidence/apk-release-public-20261203.json)). Nên thử trên emulator trống.
+
 ## Chức năng nổi bật
 
 | Android (offline) | Cloud (online, thí điểm) |
