@@ -99,7 +99,7 @@ public class PaymentActivity extends ProtectedActivity {
             if (checkedId == R.id.btnMethodQr) {
                 showInternalQr();
             } else {
-                panelMomo.setVisibility(View.GONE);
+                clearQr();
             }
         });
 
@@ -117,9 +117,12 @@ public class PaymentActivity extends ProtectedActivity {
         checkoutViewModel.result().observe(this, result -> {
             if (result == null || !result.consumeOnce()) return;
             setBusy(false);
-            if (!result.success) {
-                showError(getString(R.string.payment_save_error));
+            if (result.outcome != 1) {
                 reload();
+                if (!isFinishing() && !paid) {
+                    showError(getString(result.outcome == DatabaseHelper.ERROR_CHECKOUT_AMOUNT_CHANGED
+                            ? R.string.payment_amount_changed : R.string.payment_save_error));
+                }
                 return;
             }
             LightScheduler.refreshCourt(this, result.courtId);
@@ -170,8 +173,12 @@ public class PaymentActivity extends ProtectedActivity {
             showPaidResult();
         } else {
             panelResult.setVisibility(View.GONE);
-            btnPay.setVisibility(View.VISIBLE);
             toggleMethod.setVisibility(View.VISIBLE);
+            if (toggleMethod.getCheckedButtonId() == R.id.btnMethodQr) {
+                showInternalQr();
+            } else {
+                clearQr();
+            }
         }
     }
 
@@ -180,17 +187,25 @@ public class PaymentActivity extends ProtectedActivity {
             Toast.makeText(this, R.string.payment_amount_invalid, Toast.LENGTH_SHORT).show();
             return;
         }
+        final int confirmedTotal = total;
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.payment_cash_confirm_title)
                 .setMessage(getString(R.string.payment_cash_confirm_message,
-                        MoneyUtils.format(total)))
+                        MoneyUtils.format(confirmedTotal)))
                 .setPositiveButton(R.string.payment_confirm, (dialog, which) ->
-                        completePayment(CourtSession.METHOD_CASH, null))
+                        completePayment(CourtSession.METHOD_CASH, null, confirmedTotal))
                 .setNegativeButton(R.string.cancel, null)
                 .show();
     }
 
+    private void clearQr() {
+        qrContent = null;
+        panelMomo.setVisibility(View.GONE);
+        btnPay.setVisibility(View.VISIBLE);
+    }
+
     private void showInternalQr() {
+        clearQr();
         if (total < 0) {
             Toast.makeText(this, R.string.payment_amount_invalid, Toast.LENGTH_SHORT).show();
             return;
@@ -211,32 +226,35 @@ public class PaymentActivity extends ProtectedActivity {
     }
 
     private void confirmQrPayment() {
-        if (paid || session == null) {
+        if (paid || session == null || qrContent == null || total < 0) {
             return;
         }
+        final int confirmedTotal = total;
+        final String confirmedQr = qrContent;
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.payment_qr_confirm_title)
                 .setMessage(getString(R.string.payment_qr_confirm_message,
-                        MoneyUtils.format(total)))
+                        MoneyUtils.format(confirmedTotal)))
                 .setPositiveButton(R.string.payment_qr_confirm, (dialog, which) ->
-                        completePayment(CourtSession.METHOD_QR, qrContent))
+                        completePayment(CourtSession.METHOD_QR, confirmedQr, confirmedTotal))
                 .setNegativeButton(R.string.cancel, null)
                 .show();
     }
 
-    private void completePayment(String method, String transactionId) {
+    private void completePayment(String method, String transactionId, int confirmedTotal) {
         if (paid || session == null) {
             return;
         }
         setBusy(true);
         if (!checkoutViewModel.complete(sessionId, session.courtId, endTime,
-                method, transactionId, DateTimeUtils.nowDbDateTime())) {
+                method, transactionId, DateTimeUtils.nowDbDateTime(), confirmedTotal)) {
             setBusy(false);
             showError("Thanh toán đang được xử lý");
         }
     }
 
     private void showPaidResult() {
+        clearQr();
         panelResult.setVisibility(View.VISIBLE);
         btnPay.setVisibility(View.GONE);
         toggleMethod.setVisibility(View.GONE);

@@ -10,7 +10,8 @@ public final class CheckoutRepository {
         this.db = DatabaseHelper.getInstance(context.getApplicationContext());
     }
     public int complete(int sessionId, String endTime, String method,
-                        String transactionId, String paidAt) {
-        return db.completeSessionPayment(sessionId, endTime, method, transactionId, paidAt);
+                        String transactionId, String paidAt, int confirmedTotal) {
+        return db.completeSessionPayment(sessionId, endTime, method, transactionId, paidAt,
+                confirmedTotal);
     }
 }
