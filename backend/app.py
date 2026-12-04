@@ -531,9 +531,13 @@ async def verified_bank_webhook(request: Request,
     secret = WEBHOOK_SECRET()
     if len(secret) < 32:
         raise HTTPException(503, "Webhook chưa được cấu hình")
-    raw = await request.body()
-    if len(raw) > 4096:
-        raise HTTPException(413, "Payload quá lớn")
+    # Keep the raw signed bytes, but do not buffer an unbounded request body.
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > 4096:
+            raise HTTPException(413, "Payload quá lớn")
+        body.extend(chunk)
+    raw = bytes(body)
     try:
         timestamp = int(x_courtmate_timestamp or "")
     except ValueError:
