@@ -58,12 +58,16 @@ jobs:
         run: |
           test -s app/build/outputs/apk/debug/app-debug.apk
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
+      - name: Record APK SHA-256
+        run: cd app/build/outputs/apk/debug && sha256sum app-debug.apk > SHA256SUMS.txt
       - name: Upload debug APK (not a release)
         if: success()
         uses: actions/upload-artifact@v4
         with:
           name: courtmate-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/debug/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
       - name: Upload Android unit test results
@@ -76,7 +80,8 @@ jobs:
           retention-days: 14
 
   checkout-device:
-    name: Checkout tests on Android emulator
+    name: Checkout and app launch on Android emulator
+    needs: android
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -90,6 +95,11 @@ jobs:
         uses: android-actions/setup-android@v4
         with:
           packages: 'platform-tools'
+      - name: Download exact APK from Android build
+        uses: actions/download-artifact@v4
+        with:
+          name: courtmate-debug-apk
+          path: tested-apk
       - name: Run checkout tests with isolated SQLite databases
         shell: bash
         run: |
@@ -110,7 +120,8 @@ jobs:
           ' || { cat "$RUNNER_TEMP/checkout-emulator.log"; exit 1; }
           adb shell input keyevent 82
           bash ./gradlew --no-daemon connectedDebugAndroidTest \
-            -Pandroid.testInstrumentationRunnerArguments.class=com.example.courtmatepickleballcourtmanager.data.CheckoutFlowTest
+            -Pandroid.testInstrumentationRunnerArguments.class=com.example.courtmatepickleballcourtmanager.data.CheckoutFlowTest,com.example.courtmatepickleballcourtmanager.LocalAuthCloudSmokeTest
+          bash scripts/emulator_launch_smoke.sh tested-apk "$RUNNER_TEMP/courtmate-launch"
       - name: Upload checkout test results
         if: always()
         uses: actions/upload-artifact@v4
@@ -119,4 +130,5 @@ jobs:
           path: |
             app/build/outputs/androidTest-results/connected/
             ${{ runner.temp }}/checkout-emulator.log
+            ${{ runner.temp }}/courtmate-launch/
           if-no-files-found: warn
