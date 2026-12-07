@@ -1,6 +1,8 @@
 # CourtMate — Quản lý sân Pickleball
 
-**Phiên bản: 2.2.0-demo · Android (Java/SQLite) + Cloud Booking (Python/FastAPI)**
+**Nhánh kiểm thử: 2.5.0-rc.1 · Android (Java/SQLite) + Cloud Booking (Python/FastAPI)**
+
+Nhánh này kết hợp các nâng cấp [2.3](docs/RELEASE_2_3.md), [2.4](docs/RELEASE_2_4.md), [nền tảng 2.5](docs/RELEASE_2_5.md) và [bản sửa checkout](docs/QA_CHECKOUT.md). APK công khai bên dưới vẫn là 2.2.0; đó không phải APK của nhánh kiểm thử này.
 
 CourtMate là dự án quản lý vận hành sân Pickleball. Ứng dụng Android hỗ trợ lịch đặt sân, khách hàng, phiên chơi, dịch vụ, thuê thiết bị, hóa đơn và thống kê. Phần cloud là một máy chủ **độc lập** để nhận yêu cầu đặt sân từ website và chia sẻ lịch online giữa các máy quản trị.
 
@@ -114,7 +116,7 @@ Xem [changelog](CHANGELOG.md), [bản bàn giao 2.2](docs/RELEASE_V2_2_GITHUB.md
 ## 4. Các giới hạn cần giải quyết trước khi dùng thật
 
 - Lịch Android **offline và cloud tách rời**: không sử dụng song song để nhận đặt cho cùng sân trước khi có chiến lược đồng bộ/xử lý xung đột.
-- Cloud dùng **một token quản trị chia sẻ**, chưa có đăng nhập per-user, thu hồi phiên hay RBAC trên máy chủ.
+- Bản ứng viên có tài khoản nhân viên, phiên thu hồi được và [phân quyền máy chủ](docs/RELEASE_2_4.md). Legacy token vẫn có thể bật để chuyển đổi; chỉ sử dụng bản demo trong môi trường riêng.
 - Không có chống spam đủ mạnh ở hạ tầng công khai; cần HTTPS reverse proxy, WAF/CAPTCHA, giám sát và database đa tiến trình.
 - Thanh toán ngân hàng chưa kết nối thực tế. Chưa có luồng refund và đối soát thực với PSP.
 - File backup SQLite Android vẫn có thể chứa thông tin nhạy cảm dưới dạng chưa mã hóa.

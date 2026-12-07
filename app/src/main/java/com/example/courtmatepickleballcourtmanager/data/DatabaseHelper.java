@@ -56,6 +56,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public static final long ERROR_CAPACITY = -8L;
     public static final long ERROR_INVALID = -9L;
     public static final long ERROR_REFERENCED = -10L;
+    public static final int ERROR_CHECKOUT_AMOUNT_CHANGED = -11;
+    public static final int ERROR_BOOKING_ALREADY_PAID = -12;
 
     private static final String DB_NAME = "courtmate.db";
     private static final int DB_VERSION = 7;
@@ -89,7 +91,12 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     private final Context context;
 
     private DatabaseHelper(Context context) {
-        super(context, DB_NAME, null, DB_VERSION);
+        this(context, DB_NAME);
+    }
+
+    // A null database name allows an isolated SQLite database in instrumentation tests.
+    DatabaseHelper(Context context, String databaseName) {
+        super(context, databaseName, null, DB_VERSION);
         this.context = context;
     }
 
@@ -929,6 +936,15 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     public List<Booking> searchBookings(String keyword, String fromDate, String toDate, int courtId,
                                         String status) {
+        return searchBookings(keyword, fromDate, toDate, courtId, status, false);
+    }
+
+    public List<Booking> getStartableBookings(String date, int courtId) {
+        return searchBookings("", date, date, courtId, Booking.STATUS_BOOKED, true);
+    }
+
+    private List<Booking> searchBookings(String keyword, String fromDate, String toDate, int courtId,
+                                         String status, boolean excludePaidSessions) {
         StringBuilder sql = new StringBuilder();
         sql.append("SELECT b.ma_dat, b.ma_san, b.ma_kh, b.ngay, b.gio_bat_dau, b.gio_ket_thuc,")
                 .append(" b.tong_tien, b.trang_thai, b.ghi_chu,")
@@ -961,6 +977,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             String like = "%" + normalized + "%";
             args.add(like);
             args.add(like);
+        }
+        if (excludePaidSessions) {
+            sql.append(" AND NOT EXISTS (SELECT 1 FROM ").append(T_PHIEN)
+                    .append(" p WHERE p.ma_dat = b.ma_dat AND p.trang_thai_tt = ?)");
+            args.add(CourtSession.PAYMENT_PAID);
         }
         sql.append(" ORDER BY b.ngay DESC, b.gio_bat_dau ASC, b.ma_dat DESC");
 
@@ -1638,6 +1659,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             if (booking == null || Booking.STATUS_CANCELLED.equals(booking.getStatus())) {
                 return ERROR_INVALID;
             }
+            if (queryInt(db, "SELECT COUNT(*) FROM " + T_PHIEN
+                    + " WHERE ma_dat = ? AND trang_thai_tt = ?",
+                    new String[]{String.valueOf(bookingId), CourtSession.PAYMENT_PAID}) > 0) {
+                return ERROR_BOOKING_ALREADY_PAID;
+            }
             if (getActiveSession(db, booking.getCourtId()) != null) {
                 return ERROR_SESSION_OVERLAP;
             }
@@ -1862,13 +1888,15 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     /**
      * Finishes a playing session and records the payment in ONE SQLite transaction.
-     * Returns 1 on success; an already-paid session cannot be charged twice.
+     * Returns 1 on success; rejects duplicate payments and any amount that no longer
+     * matches what staff confirmed.
      * This is for manual cash / internal QR confirmation, NOT verified bank settlement.
      */
     public int completeSessionPayment(int sessionId, String endDateTime,
-                                      String method, String transactionId, String paidAt) {
-        if (!CourtSession.METHOD_CASH.equals(method)
-                && !CourtSession.METHOD_QR.equals(method)) {
+                                      String method, String transactionId, String paidAt,
+                                      int confirmedTotal) {
+        if (confirmedTotal < 0 || (!CourtSession.METHOD_CASH.equals(method)
+                && !CourtSession.METHOD_QR.equals(method))) {
             return (int) ERROR_INVALID;
         }
         SQLiteDatabase db = getWritableDatabase();
@@ -1888,6 +1916,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                     return (int) ERROR_INVALID;
                 }
                 int[] amounts = calculateSessionAmounts(db, session, endDateTime);
+                if (amounts[3] != confirmedTotal) {
+                    return ERROR_CHECKOUT_AMOUNT_CHANGED;
+                }
                 ContentValues finishing = new ContentValues();
                 finishing.put("ket_thuc", endDateTime);
                 finishing.put("tien_san", amounts[0]);
@@ -1903,6 +1934,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 payable = amounts[3];
             } else {
                 payable = session.total;
+                if (payable != confirmedTotal) {
+                    return ERROR_CHECKOUT_AMOUNT_CHANGED;
+                }
             }
             String invoiceNo = session.invoiceNo;
             if (invoiceNo == null || invoiceNo.trim().isEmpty()) {
