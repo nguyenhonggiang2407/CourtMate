@@ -258,3 +258,24 @@ def test_court_name_is_normalized(api):
     record = c.post('/v1/admin/courts',headers=admin(),json={'name':'  San A  ','price_hour':100}).json()
     assert record['name'] == 'San A'
     assert c.post('/v1/admin/courts',headers=admin(),json={'name':'San A','price_hour':100}).status_code == 409
+
+
+def test_payment_webhook_rejects_oversized_body(api):
+    c, _ = api
+    response = c.post('/v1/provider/webhooks/payment', content=b'x' * 4097)
+    assert response.status_code == 413
+
+
+def test_payment_webhook_stops_reading_at_stream_limit(api):
+    import asyncio
+    from fastapi import HTTPException
+    _, application = api
+    class StreamRequest:
+        async def stream(self):
+            yield b'x' * 2048
+            yield b'x' * 2049
+            pytest.fail("Webhook continued reading after exceeding limit")
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(application.verified_bank_webhook(
+            StreamRequest(), x_courtmate_timestamp=None, x_courtmate_signature=None))
+    assert exc.value.status_code == 413
