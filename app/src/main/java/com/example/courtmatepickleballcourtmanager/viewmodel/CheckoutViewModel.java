@@ -13,11 +13,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /** Handles SQLite payment on a worker thread, exposing one-time result to the UI. */
 public final class CheckoutViewModel extends AndroidViewModel {
     public static final class Result {
-        public final boolean success;
+        public final int outcome;
         public final int courtId;
         private boolean consumed;
-        public Result(boolean success, int courtId) {
-            this.success=success; this.courtId=courtId;
+        public Result(int outcome, int courtId) {
+            this.outcome = outcome;
+            this.courtId = courtId;
         }
         public synchronized boolean consumeOnce() {
             if (consumed) return false;
@@ -35,14 +36,19 @@ public final class CheckoutViewModel extends AndroidViewModel {
     }
     public LiveData<Result> result() { return result; }
     public boolean complete(int sessionId, int courtId, String endTime, String method,
-                            String transactionId, String paidAt) {
+                            String transactionId, String paidAt, int confirmedTotal) {
         if (!working.compareAndSet(false,true)) return false;
         executor.execute(() -> {
             int updated = 0;
-            try { updated=repository.complete(sessionId,endTime,method,transactionId,paidAt); }
-            catch (RuntimeException ignored) { /* surface failure; database method logs details */ }
-            finally { working.set(false); }
-            result.postValue(new Result(updated == 1, courtId));
+            try {
+                updated = repository.complete(sessionId, endTime, method, transactionId, paidAt,
+                        confirmedTotal);
+            } catch (RuntimeException ignored) {
+                // Surface generic failure; database method logs write errors.
+            } finally {
+                working.set(false);
+            }
+            result.postValue(new Result(updated, courtId));
         });
         return true;
     }
