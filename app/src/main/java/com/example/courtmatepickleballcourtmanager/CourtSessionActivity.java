@@ -181,8 +181,7 @@ public class CourtSessionActivity extends ProtectedActivity {
 
     private void startFromBooking(Court court) {
         String today = DateTimeUtils.today();
-        List<Booking> bookings = db.searchBookings("", today, court.getId(),
-                Booking.STATUS_BOOKED);
+        List<Booking> bookings = db.getStartableBookings(today, court.getId());
         if (bookings.isEmpty()) {
             Toast.makeText(this, R.string.session_no_booking, Toast.LENGTH_SHORT).show();
             return;
@@ -233,6 +232,8 @@ public class CourtSessionActivity extends ProtectedActivity {
 
     private int startErrorMessage(int code) {
         switch (code) {
+            case DatabaseHelper.ERROR_BOOKING_ALREADY_PAID:
+                return R.string.session_booking_already_paid;
             case (int) DatabaseHelper.ERROR_OUTSIDE_WALKIN:
                 return R.string.error_outside_walk_in;
             case (int) DatabaseHelper.ERROR_COURT_BUSY:

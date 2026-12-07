@@ -1,10 +1,14 @@
 package com.example.courtmatepickleballcourtmanager;
 
+import android.app.DatePickerDialog;
+import android.app.TimePickerDialog;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
 import android.widget.EditText;
+import android.widget.Spinner;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -14,18 +18,24 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Cloud schedule operations, separate from offline SQLite management. Admin-only pilot. */
+/** Centralized cloud schedule; account roles are enforced by the API, not only by UI. */
 public final class CloudBookingsActivity extends ProtectedActivity {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
-    private CloudBookingRepository cloud;
-    private EditText url, token;
+    private volatile CloudBookingRepository cloud;
+    private EditText url, token, username, password, dateFilter;
+    private volatile String selectedDay;
     private TextView status;
     private LinearLayout list, courtList;
     private TextView summary;
-    private MaterialButton add;
+    private MaterialButton add, previousPage, nextPage;
+    private static final int PAGE_SIZE = 100;
+    private int currentPage = 0;
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         setContentView(R.layout.activity_cloud_bookings);
@@ -35,45 +45,128 @@ public final class CloudBookingsActivity extends ProtectedActivity {
         toolbar.setNavigationOnClickListener(v -> finish());
         url = findViewById(R.id.cloudUrl);
         token = findViewById(R.id.cloudToken);
+        username = findViewById(R.id.cloudUsername);
+        password = findViewById(R.id.cloudPassword);
+        dateFilter = findViewById(R.id.cloudDateFilter);
+        selectedDay = com.example.courtmatepickleballcourtmanager.util.DateTimeUtils.today();
+        dateFilter.setText(selectedDay);
         status = findViewById(R.id.cloudStatus);
         list = findViewById(R.id.cloudList);
         courtList = findViewById(R.id.cloudCourtList);
         summary = findViewById(R.id.cloudSummary);
         add = findViewById(R.id.cloudAddBooking);
+        previousPage = findViewById(R.id.cloudPreviousPage);
+        nextPage = findViewById(R.id.cloudNextPage);
+        previousPage.setEnabled(false);
+        nextPage.setEnabled(false);
+        previousPage.setOnClickListener(v -> {
+            if (cloud != null && currentPage > 0) {
+                currentPage--;
+                previousPage.setEnabled(false);
+                nextPage.setEnabled(false);
+                runNetwork(this::loadRemote);
+            }
+        });
+        nextPage.setOnClickListener(v -> {
+            if (cloud != null && nextPage.isEnabled()) {
+                currentPage++;
+                previousPage.setEnabled(false);
+                nextPage.setEnabled(false);
+                runNetwork(this::loadRemote);
+            }
+        });
+        attachDatePicker(dateFilter);
         findViewById(R.id.cloudConnect).setOnClickListener(v -> connect());
         findViewById(R.id.cloudRefresh).setOnClickListener(v -> refresh());
+        findViewById(R.id.cloudDisconnect).setOnClickListener(v -> disconnect());
         add.setOnClickListener(v -> addBooking());
         findViewById(R.id.cloudAddCourt).setOnClickListener(v -> addCourt());
         findViewById(R.id.cloudAddCourt).setEnabled(false);
         add.setEnabled(false);
     }
     private void connect() {
-        try {
-            cloud = new CloudBookingRepository(url.getText().toString(), token.getText().toString());
-            token.setText(""); // Token remains only in the repository memory, not preferences.
-            runNetwork(() -> {
-                JSONArray courts = cloud.courts();
-                runOnUiThread(() -> {
-                    add.setEnabled(true);
-                    findViewById(R.id.cloudAddCourt).setEnabled(true);
-                    status.setText("Đã kết nối HTTPS • " + courts.length() + " sân trên máy chủ");
-                });
-                loadRemote();
-            });
-        } catch (Exception e) {
-            status.setText(e.getMessage());
+        final String server = url.getText().toString();
+        final String user = username.getText().toString().trim();
+        final String secret = password.getText().toString();
+        final String oldToken = token.getText().toString();
+        try { selectedDay = checkedDay(); currentPage = 0; }
+        catch (Exception e) { status.setText(e.getMessage()); return; }
+        password.setText("");
+        token.setText("");
+        if (user.isEmpty() != secret.isEmpty()) {
+            status.setText("Cần nhập đầy đủ tài khoản và mật khẩu cloud");
+            return;
         }
+        runNetwork(() -> {
+            CloudBookingRepository next = !user.isEmpty() && !secret.isEmpty()
+                    ? CloudBookingRepository.login(server, user, secret)
+                    : new CloudBookingRepository(server, oldToken);
+            // Confirm authorization before marking the UI as connected.
+            JSONArray courts = next.courts();
+            cloud = next;
+            runOnUiThread(() -> {
+                if (cloud != next) return;
+                add.setEnabled(true);
+                findViewById(R.id.cloudAddCourt).setEnabled(next.isAdmin());
+                status.setText("Đã kết nối cloud • " + next.role() + " • "
+                        + courts.length() + " sân");
+            });
+            loadRemote();
+        });
+    }
+    private String checkedDay() {
+        String value = dateFilter.getText().toString().trim();
+        try {
+            java.text.SimpleDateFormat format = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US);
+            format.setLenient(false);
+            java.text.ParsePosition position = new java.text.ParsePosition(0);
+            if (format.parse(value, position) == null || position.getIndex() != value.length()
+                    || !format.format(format.parse(value)).equals(value))
+                throw new IllegalArgumentException("Ngày không hợp lệ");
+        } catch (Exception e) { throw new IllegalArgumentException("Ngày phải có dạng YYYY-MM-DD"); }
+        return value;
     }
     private void refresh() {
         if (cloud == null) { status.setText("Cần kết nối máy chủ trước"); return; }
+        try {
+            String requested = checkedDay();
+            if (!requested.equals(selectedDay)) currentPage = 0;
+            selectedDay = requested;
+        } catch (Exception e) { status.setText(e.getMessage()); return; }
         runNetwork(this::loadRemote);
     }
+    private void disconnect() {
+        final CloudBookingRepository previous = cloud;
+        cloud = null;
+        add.setEnabled(false);
+        previousPage.setEnabled(false);
+        nextPage.setEnabled(false);
+        currentPage = 0;
+        findViewById(R.id.cloudAddCourt).setEnabled(false);
+        list.removeAllViews();
+        courtList.removeAllViews();
+        summary.setText("Đã ngắt kết nối");
+        status.setText("Đã đóng phiên cloud trên ứng dụng");
+        if (previous != null) executor.execute(() -> {
+            try { previous.logout(); }
+            catch (Exception ignored) { /* Server session expires automatically; no stored secret. */ }
+        });
+    }
     private void loadRemote() throws Exception {
-        JSONArray courts = cloud.courts();
-        JSONObject metrics = cloud.summary();
-        JSONArray records = cloud.bookings();
+        CloudBookingRepository current = cloud;
+        if (current == null) return;
+        String day = selectedDay;
+        int page = currentPage;
+        JSONArray courts = current.courts();
+        JSONObject metrics = current.summary(day);
+        // Fetch one extra record so the next-page button is never a guess.
+        JSONArray records = current.bookingsForDate(day, page * PAGE_SIZE, PAGE_SIZE + 1);
+        boolean more = records.length() > PAGE_SIZE;
         runOnUiThread(() -> {
-            summary.setText("Hôm nay " + metrics.optString("date")
+            if (cloud != current || currentPage != page || !selectedDay.equals(day)) return;
+            previousPage.setEnabled(page > 0);
+            nextPage.setEnabled(more);
+            summary.setText("Ngày " + metrics.optString("date")
                     + " • " + metrics.optInt("active_courts") + " sân hoạt động"
                     + "\nChờ xác nhận: " + metrics.optInt("pending")
                     + " • Đã xác nhận: " + metrics.optInt("confirmed")
@@ -91,12 +184,13 @@ public final class CloudBookingsActivity extends ProtectedActivity {
                 empty.setText("Chưa có lịch online. Lịch offline không đồng bộ ở phiên bản này.");
                 list.addView(empty);
             }
-            for (int i=0;i<records.length();i++) {
+            for (int i=0;i<Math.min(records.length(), PAGE_SIZE);i++) {
                 JSONObject o = records.optJSONObject(i);
                 if (o == null) continue;
                 renderRow(o);
             }
-            status.setText("Đã tải " + records.length() + " lịch từ máy chủ • Không phải lịch SQLite cục bộ");
+            status.setText("Đang xem " + day + " • Trang " + (page + 1) + " • "
+                    + Math.min(records.length(), PAGE_SIZE) + " lịch • Chưa đồng bộ với SQLite");
         });
     }
     private void renderCourt(JSONObject court) {
@@ -115,6 +209,7 @@ public final class CloudBookingsActivity extends ProtectedActivity {
         name.setTextSize(14f);
         box.addView(name);
         MaterialButton toggle = actionButton(active ? "Tạm đóng sân" : "Mở nhận lịch");
+        if (cloud == null || !cloud.isAdmin()) return;
         box.addView(toggle);
         toggle.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)
                 .setTitle(active ? "Tạm đóng sân trên cloud?" : "Mở nhận lịch trên cloud?")
@@ -157,7 +252,7 @@ public final class CloudBookingsActivity extends ProtectedActivity {
                     .setPositiveButton("Hủy lịch", (dialog,which) -> changeStatus(id,"CANCELLED"))
                     .setNegativeButton("Quay lại",null).show());
         }
-        if ("CONFIRMED".equals(o.optString("status"))
+        if (cloud != null && cloud.isAdmin() && "CONFIRMED".equals(o.optString("status"))
                 && !"PAID".equals(o.optString("payment_status"))) {
             MaterialButton pay = actionButton("Tạo link thanh toán đối tác (nếu đã kết nối)");
             box.addView(pay);
@@ -183,6 +278,7 @@ public final class CloudBookingsActivity extends ProtectedActivity {
         runNetwork(() -> { cloud.updateStatus(id,state); loadRemote(); });
     }
     private void addCourt() {
+        if (cloud != null && !cloud.isAdmin()) { status.setText("Chỉ Admin được thêm sân"); return; }
         if (cloud == null) { status.setText("Cần kết nối máy chủ trước"); return; }
         LinearLayout form = new LinearLayout(this);
         form.setOrientation(LinearLayout.VERTICAL);
@@ -210,15 +306,32 @@ public final class CloudBookingsActivity extends ProtectedActivity {
         });
     }
     private void formBooking(JSONArray courts) {
-        if (courts.length() == 0) { status.setText("Hãy thêm sân trên máy chủ trước"); return; }
+        ArrayList<Integer> ids = new ArrayList<>();
+        ArrayList<String> descriptions = new ArrayList<>();
+        for (int i = 0; i < courts.length(); i++) {
+            JSONObject court = courts.optJSONObject(i);
+            if (court == null || court.optInt("active") != 1) continue;
+            ids.add(court.optInt("id"));
+            descriptions.add(court.optString("name") + " • "
+                    + court.optLong("price_hour") + " đ/giờ");
+        }
+        if (ids.isEmpty()) { status.setText("Chưa có sân cloud đang nhận lịch mới"); return; }
         LinearLayout form = new LinearLayout(this);
         form.setOrientation(LinearLayout.VERTICAL);
-        form.setPadding(dp(18),dp(8),dp(18),dp(4));
-        String[] labels = {"Mã sân (xem danh sách)","Ngày YYYY-MM-DD", "Bắt đầu HH:mm",
-                "Kết thúc HH:mm", "Tên khách", "Số điện thoại"};
-        String[] values = {""+courts.optJSONObject(0).optInt("id"),
-                com.example.courtmatepickleballcourtmanager.util.DateTimeUtils.today(),
-                "18:00","19:00","",""};
+        form.setPadding(dp(18), dp(8), dp(18), dp(4));
+        TextView courtLabel = new TextView(this);
+        courtLabel.setText("Chọn sân trên cloud");
+        form.addView(courtLabel);
+        Spinner selectedCourt = new Spinner(this);
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_item, descriptions);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        selectedCourt.setAdapter(adapter);
+        form.addView(selectedCourt);
+        String[] labels = {"Ngày YYYY-MM-DD", "Bắt đầu HH:mm", "Kết thúc HH:mm",
+                "Tên khách", "Số điện thoại"};
+        String[] values = {com.example.courtmatepickleballcourtmanager.util.DateTimeUtils.today(),
+                "18:00", "19:00", "", ""};
         EditText[] entries = new EditText[labels.length];
         for (int i=0;i<labels.length;i++) {
             entries[i] = new EditText(this);
@@ -227,22 +340,56 @@ public final class CloudBookingsActivity extends ProtectedActivity {
             entries[i].setText(values[i]);
             form.addView(entries[i]);
         }
+        attachDatePicker(entries[0]);
+        attachTimePicker(entries[1]);
+        attachTimePicker(entries[2]);
         new MaterialAlertDialogBuilder(this)
                 .setTitle("Tạo lịch online")
                 .setView(form)
                 .setPositiveButton("Lưu lên máy chủ", (dialog,which) -> {
                     try {
                         JSONObject order = new JSONObject()
-                                .put("court_id", Integer.parseInt(entries[0].getText().toString().trim()))
-                                .put("date", entries[1].getText().toString().trim())
-                                .put("start", entries[2].getText().toString().trim())
-                                .put("end", entries[3].getText().toString().trim())
-                                .put("customer_name", entries[4].getText().toString().trim())
-                                .put("customer_phone", entries[5].getText().toString().trim());
+                                .put("court_id", ids.get(selectedCourt.getSelectedItemPosition()))
+                                .put("date", entries[0].getText().toString().trim())
+                                .put("start", entries[1].getText().toString().trim())
+                                .put("end", entries[2].getText().toString().trim())
+                                .put("customer_name", entries[3].getText().toString().trim())
+                                .put("customer_phone", entries[4].getText().toString().trim())
+                                .put("client_request_id", java.util.UUID.randomUUID().toString());
+                        currentPage = 0;
                         runNetwork(() -> { cloud.create(order); loadRemote(); });
-                    } catch (Exception e) { status.setText(e.getMessage()); }
+                    } catch (Exception e) { status.setText("Dữ liệu không hợp lệ: " + e.getMessage()); }
                 })
                 .setNegativeButton("Hủy",null).show();
+    }
+    private void attachDatePicker(EditText edit) {
+        edit.setFocusable(false);
+        edit.setOnClickListener(v -> {
+            Calendar calendar = Calendar.getInstance();
+            try {
+                String[] parts = edit.getText().toString().split("-");
+                calendar.set(Integer.parseInt(parts[0]),Integer.parseInt(parts[1])-1,
+                        Integer.parseInt(parts[2]));
+            } catch (Exception ignored) { /* Use current date. */ }
+            new DatePickerDialog(this, (view, year, month, day) -> edit.setText(
+                    String.format(Locale.US, "%04d-%02d-%02d", year, month+1, day)),
+                    calendar.get(Calendar.YEAR),calendar.get(Calendar.MONTH),
+                    calendar.get(Calendar.DAY_OF_MONTH)).show();
+        });
+    }
+    private void attachTimePicker(EditText edit) {
+        edit.setFocusable(false);
+        edit.setOnClickListener(v -> {
+            int hour = 18, minute = 0;
+            try {
+                String[] parts = edit.getText().toString().split(":");
+                hour = Integer.parseInt(parts[0]);
+                minute = Integer.parseInt(parts[1]);
+            } catch (Exception ignored) { /* 18:00 default. */ }
+            new TimePickerDialog(this, (view, h, m) -> edit.setText(
+                    String.format(Locale.US, "%02d:%02d", h, m)),
+                    hour, minute, true).show();
+        });
     }
     private interface Work { void run() throws Exception; }
     private void runNetwork(Work work) {
