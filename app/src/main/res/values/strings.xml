@@ -249,6 +249,8 @@
     <string name="payment_save_error">Không lưu được trạng thái thanh toán</string>
     <string name="payment_success">Đã thanh toán • Hoá đơn %1$s</string>
     <string name="payment_error_title">Lỗi thanh toán</string>
+    <string name="payment_amount_changed">Số tiền đã thay đổi. Chưa ghi nhận thanh toán. Hãy đối chiếu số tiền mới trước khi xác nhận lại.</string>
+    <string name="session_booking_already_paid">Lịch đặt này đã được thanh toán và không thể mở phiên mới.</string>
     <string name="payment_qr_error">Không tạo được mã QR nội bộ</string>
 <string name="payment_paid">Đã thanh toán</string>
     <string name="payment_unpaid">Chưa thanh toán</string>
